@@ -5,15 +5,18 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   apk:
     runs-on: ubuntu-latest
     steps:
       - name: Baixar o projeto
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Instalar Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -29,8 +32,20 @@ jobs:
       - name: Renomear o APK
         run: cp app/build/outputs/apk/release/app-release.apk "TM-Salgados.apk"
 
-      - name: Disponibilizar o APK para download
+      - name: Guardar o APK na execução
         uses: actions/upload-artifact@v4
         with:
           name: TM-Salgados-APK
           path: TM-Salgados.apk
+
+      - name: Publicar o APK com link direto
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-${{ github.run_number }}
+          name: T&M Salgados — App Android (versão ${{ github.run_number }})
+          body: |
+            App Android da T&M Salgados.
+            Link direto (sempre a versão mais nova):
+            https://github.com/${{ github.repository }}/releases/latest/download/TM-Salgados.apk
+          files: TM-Salgados.apk
+          make_latest: true
