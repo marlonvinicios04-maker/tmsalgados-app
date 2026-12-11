@@ -4,11 +4,14 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -28,8 +31,11 @@ public class MainActivity extends Activity {
     private static final String HOST = "tmsalgados.pages.dev";
     private static final String OFFLINE = "file:///android_asset/www/index.html";
 
+    private static final int ESCOLHER_ARQUIVO = 101;
     private WebView web;
     private boolean usandoOffline = false;
+    private ValueCallback<Uri[]> retornoArquivo;
+    private SharedPreferences dados;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
@@ -48,7 +54,24 @@ public class MainActivity extends Activity {
         s.setUseWideViewPort(true);
         s.setMediaPlaybackRequiresUserGesture(false);
 
+        dados = getSharedPreferences("agenda", MODE_PRIVATE);
         web.addJavascriptInterface(new Ponte(), "TMApp");
+
+        // Permite escolher arquivos (ex.: importar backup da agenda)
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (retornoArquivo != null) retornoArquivo.onReceiveValue(null);
+                retornoArquivo = callback;
+                try {
+                    startActivityForResult(params.createIntent(), ESCOLHER_ARQUIVO);
+                } catch (Exception e) {
+                    retornoArquivo = null;
+                    return false;
+                }
+                return true;
+            }
+        });
 
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -97,6 +120,17 @@ public class MainActivity extends Activity {
 
     // Chamado pela página para compartilhar o comprovante (PNG ou PDF) com o WhatsApp.
     private class Ponte {
+        // Armazenamento da agenda no próprio app (não se perde ao trocar entre online e offline)
+        @JavascriptInterface
+        public String ler(String chave) {
+            return dados.getString(chave, null);
+        }
+
+        @JavascriptInterface
+        public void salvar(String chave, String valor) {
+            dados.edit().putString(chave, valor).apply();
+        }
+
         @JavascriptInterface
         public void compartilhar(String base64, String nome, String mime) {
             try {
@@ -131,6 +165,18 @@ public class MainActivity extends Activity {
         web.evaluateJavascript(js, valor -> {
             if (!"1".equals(valor)) MainActivity.super.onBackPressed();
         });
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == ESCOLHER_ARQUIVO) {
+            if (retornoArquivo != null) {
+                retornoArquivo.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data));
+                retornoArquivo = null;
+            }
+            return;
+        }
+        super.onActivityResult(requestCode, resultCode, data);
     }
 
     @Override

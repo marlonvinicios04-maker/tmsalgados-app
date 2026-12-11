@@ -501,6 +501,8 @@ body:not(.unlocked) .lockedhide{display:none!important}
     <h3 class="ltitle" id="ltitle"></h3>
     <div class="items2" id="agList"></div>
     <p style="margin-top:18px"><button class="mini" id="chgPw">Alterar senha de administração</button></p>
+    <div class="card" id="bkBox" hidden style="margin-top:12px"><h3 style="margin:0 0 4px">Backup da agenda</h3><p class="note" style="margin:0 0 10px">Os pedidos ficam salvos neste celular. Exporte um backup de vez em quando (guarde no WhatsApp ou Drive). Para passar para outro celular, importe o arquivo lá.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="mini" id="bkExp">Exportar backup</button><label class="mini" style="cursor:pointer">Importar backup<input type="file" id="bkImp" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px"></label></div><p class="note" id="bkMsg" style="margin:8px 0 0"></p></div>
     </div>
   </div>
 </section>
@@ -970,8 +972,11 @@ const num=v=>Math.round((parseFloat(v)||0)*100)/100;
 const saldo=o=>o.status==='Cancelado'?0:Math.max(0,num(o.valor)-num(o.pago));
 const pstat=o=>num(o.pago)>=num(o.valor)&&num(o.valor)>0?'Pago':num(o.pago)>0?'Parcial':'A receber';
 const LKEY='tm-agenda-local';
-const loadLocal=()=>{try{const j=JSON.parse(localStorage.getItem(LKEY)||'{}');peds=j.p||[];lems=j.l||[]}catch(_){peds=[];lems=[]}};
-const saveLocal=()=>{try{localStorage.setItem(LKEY,JSON.stringify({p:peds,l:lems}))}catch(_){}};
+// No app Android os dados ficam no armazenamento do próprio app (TMApp); no navegador, no localStorage.
+const ST={get:k=>{try{if(window.TMApp&&typeof TMApp.ler==='function')return TMApp.ler(k);return localStorage.getItem(k)}catch(_){return null}},
+ set:(k,v)=>{try{if(window.TMApp&&typeof TMApp.salvar==='function')TMApp.salvar(k,v);else localStorage.setItem(k,v)}catch(_){}}};
+const loadLocal=()=>{try{const j=JSON.parse(ST.get(LKEY)||'{}');peds=j.p||[];lems=j.l||[]}catch(_){peds=[];lems=[]}};
+const saveLocal=()=>{ST.set(LKEY,JSON.stringify({p:peds,l:lems}))};
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const clean=o=>{const{id,_uid,_rid,src,...b}=o;return b};
 async function tirarReq(uid,rid){const ref=agDb.doc('solicitacoes/'+uid);const sn=await ref.get();if(!sn.exists)return;const arr=(sn.data().pedidos||[]).filter(x=>x.rid!==rid);await ref.set({pedidos:arr})}
@@ -1151,17 +1156,17 @@ let pwHash=null, pwLoaded=false;
 const PWKEY='tm-admin-pw', UNK='tm-unlocked';
 async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('tm-salgados::'+t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 async function loadPw(){
- try{if(mode==='db'){const d=await agDb.doc('agenda/config').get();pwHash=d.exists?(d.data().senha||null):null}else{pwHash=localStorage.getItem(PWKEY)}}catch(_){pwHash=null}
+ try{if(mode==='db'){const d=await agDb.doc('agenda/config').get();pwHash=d.exists?(d.data().senha||null):null}else{pwHash=ST.get(PWKEY)}}catch(_){pwHash=null}
  pwLoaded=true;
 }
-async function savePw(h){if(mode==='db'){await agDb.doc('agenda/config').set({senha:h,alterado:Date.now()})}else{try{localStorage.setItem(PWKEY,h)}catch(_){}}pwHash=h}
+async function savePw(h){if(mode==='db'){await agDb.doc('agenda/config').set({senha:h,alterado:Date.now()})}else{ST.set(PWKEY,h)}pwHash=h}
 const isUnlocked=()=>document.body.classList.contains('unlocked');
 function setUnlocked(on){document.body.classList.toggle('unlocked',on);try{on?sessionStorage.setItem(UNK,pwHash||''):sessionStorage.removeItem(UNK)}catch(_){}drawLocks();drawNews()}
 const lockIco='<span class="lk"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>';
 function lockForm(id,compact){
  if(!pwLoaded)return`<p class="sync">Verificando acesso…</p>`;
  const novo=!pwHash;
- return`<div class="card lockc"${compact?' style="margin:0;box-shadow:none;border:0;background:transparent;padding:6px 0"':''}>${compact?'':lockIco}${compact?'':`<h3 style="margin:0 0 6px">${novo?'Crie a senha de administração':'Área protegida'}</h3>`}<p${compact?' style="text-align:left;font-size:14px"':''}>${compact?(novo?'Crie a senha de administração para liberar o envio de imagens e a Agenda | Pedidos.':'Bloqueado. Digite a senha de administração para adicionar imagens.'):novo?'Essa senha vai proteger a Agenda | Pedidos e o envio de imagens das Novidades.':'Digite a senha de administração da T&amp;M para continuar.'}</p>
+ return`<div class="card lockc"${compact?' style="margin:0;box-shadow:none;border:0;background:transparent;padding:6px 0"':''}>${compact?'':lockIco}${compact?'':`<h3 style="margin:0 0 6px">${novo?'Crie a senha de administração':'Área protegida'}</h3>`}<p${compact?' style="text-align:left;font-size:14px"':''}>${compact?(novo?'Crie a senha de administração para liberar o envio de imagens e a Agenda | Pedidos.':'Bloqueado. Digite a senha de administração para adicionar imagens.'):novo?(mode==='local'?'Essa senha vai proteger a Agenda | Pedidos neste aparelho.':'Essa senha vai proteger a Agenda | Pedidos e o envio de imagens das Novidades.'):'Digite a senha de administração da T&amp;M para continuar.'}</p>
  <form data-pw="${id}"><label>Senha<input type="password" name="a" required minlength="4" autocomplete="${novo?'new-password':'current-password'}"></label>${novo?'<label>Repita a senha<input type="password" name="b" required minlength="4" autocomplete="new-password"></label>':''}<p class="err" hidden></p><button class="btn" style="width:100%">${novo?'Salvar senha e entrar':'Desbloquear'}</button></form></div>`;
 }
 function drawLocks(){
@@ -1178,6 +1183,16 @@ document.addEventListener('submit',async e=>{
  if(await sha(a)===pwHash)setUnlocked(true);else{bad('Senha incorreta.');f.a.value='';f.a.focus()}
 });
 document.getElementById('lockNow').onclick=()=>setUnlocked(false);
+document.getElementById('bkExp').onclick=()=>{const msg=document.getElementById('bkMsg');
+ try{const j=JSON.stringify({app:'tm-salgados',versao:1,exportado:Date.now(),p:peds,l:lems});const b64=btoa(unescape(encodeURIComponent(j)));
+  const d=new Date();const nome=`Backup Agenda TM ${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.json`;
+  if(window.TMApp&&typeof TMApp.compartilhar==='function'){TMApp.compartilhar(b64,nome,'application/json');msg.textContent=`Backup com ${peds.length} pedido(s) e ${lems.length} lembrete(s) gerado.`}
+  else{const a=document.createElement('a');a.href='data:application/json;base64,'+b64;a.download=nome;a.click();msg.textContent='Backup baixado.'}}catch(_){msg.textContent='Não foi possível gerar o backup.'}};
+document.getElementById('bkImp').onchange=async e=>{const msg=document.getElementById('bkMsg');const f=e.target.files&&e.target.files[0];if(!f)return;
+ try{const j=JSON.parse(await f.text());if(!j||j.app!=='tm-salgados'||!Array.isArray(j.p))throw 0;
+  const mp=new Map(peds.map(x=>[x.id,x]));j.p.forEach(x=>{if(x&&x.id)mp.set(x.id,x)});const ml=new Map(lems.map(x=>[x.id,x]));(j.l||[]).forEach(x=>{if(x&&x.id)ml.set(x.id,x)});
+  peds=[...mp.values()];lems=[...ml.values()];saveLocal();renderAg();msg.textContent=`Backup importado: ${j.p.length} pedido(s) e ${(j.l||[]).length} lembrete(s).`}
+ catch(_){msg.textContent='Arquivo inválido. Escolha um backup exportado pelo app.'}e.target.value=''};
 document.getElementById('chgPw').onclick=()=>{
  box.innerHTML=`<h3>Alterar senha${xBtn}</h3><form id="fcp"><label>Senha atual<input type="password" name="o" required autocomplete="current-password"></label><label>Nova senha<input type="password" name="a" required minlength="4" autocomplete="new-password"></label><label>Repita a nova senha<input type="password" name="b" required minlength="4" autocomplete="new-password"></label><p class="err" id="ferr" hidden></p><button class="btn">Salvar nova senha</button></form>`;
  sheet.classList.add('on');
@@ -1194,13 +1209,15 @@ async function initLock(){
 function enableStaff(){
  staff=true;
  document.querySelectorAll('.staffonly').forEach(el=>el.hidden=false);
+ if(mode==='local'){const u=document.getElementById('upBox');if(u)u.hidden=true;const hb=document.querySelector('.top a.staffonly');if(hb)hb.hidden=true;const bk=document.getElementById('bkBox');if(bk)bk.hidden=false}
  renderAg();drawNews();initLock();
  if(location.hash==='#agenda')show('agenda');
 }
 (async()=>{
  const C=window.claude;
- if(!C||typeof C.use!=='function'){return; // versão pública: sem área da equipe
-  mode='local';loadLocal();enableStaff();setSync('Salvo apenas neste aparelho.');return;
+ if(!C||typeof C.use!=='function'){
+  if(!(window.TMApp&&typeof TMApp.ler==='function'))return; // site público: sem área da equipe
+  mode='local';loadLocal();enableStaff();setSync('Salvo neste aparelho. Faça backup de vez em quando.');return; // app Android
  }
  let user=null;try{user=await C.use('user')}catch(_){}
  let ok=false;try{ok=user?((await user.isOwner())||(await user.canEdit())):false}catch(_){}
