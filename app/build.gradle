@@ -1,0 +1,47 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'br.com.tmsalgados.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "br.com.tmsalgados.app"
+        minSdk 24
+        targetSdk 34
+        // Aumente estes dois números a cada nova versão do app
+        versionCode 1
+        versionName "1.0"
+    }
+
+    signingConfigs {
+        // Chave fixa: permite instalar as próximas versões por cima da anterior
+        fixo {
+            storeFile file("tmsalgados.keystore")
+            storePassword "tmsalgados"
+            keyAlias "tmsalgados"
+            keyPassword "tmsalgados"
+            storeType "jks"
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.fixo
+        }
+        debug {
+            signingConfig signingConfigs.fixo
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core:1.13.1'
+}
