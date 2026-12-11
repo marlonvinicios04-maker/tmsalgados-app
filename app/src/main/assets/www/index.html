@@ -329,7 +329,7 @@ h2{color:light-dark(var(--choco),var(--gold2))}
 </section>
 
 <style>
-.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--line);padding:4px;border-radius:16px;margin:12px 0 16px}
+.seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;background:var(--line);padding:4px;border-radius:16px;margin:12px 0 16px}
 .seg button{min-height:44px;border:0;border-radius:12px;background:transparent;font-weight:800;font-size:14px}
 .seg button.on{background:var(--card);color:var(--choco);box-shadow:0 1px 4px #0002}
 :root[data-theme=dark] .seg button.on{color:var(--gold)}
@@ -346,14 +346,14 @@ input,select,textarea{min-height:46px;border-radius:12px;border:1px solid var(--
 details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 16px;margin-bottom:8px}
 summary{min-height:48px;display:flex;align-items:center;font-weight:800;cursor:pointer}
 .out{white-space:pre-wrap;background:var(--line);border-radius:12px;padding:12px;font-size:14px;margin:10px 0}
-@media(max-width:480px){.two{grid-template-columns:1fr}.seg button{font-size:12.5px}}
+@media(max-width:480px){.two{grid-template-columns:1fr}.seg button{font-size:11.5px;padding:0 2px}}
 </style>
 <section class="view" id="cliente">
   <div class="wrap">
     <h2>Área do cliente</h2>
     <p>Faça seu pedido, peça um orçamento ou tire suas dúvidas. A gente responde pelo WhatsApp.</p>
     <div class="seg" role="tablist">
-      <button data-p="pedido" class="on">Pedido</button><button data-p="orcamento">Orçamento</button><button data-p="duvidas">Dúvidas</button><button data-p="contato">Contato</button>
+      <button data-p="pedido" class="on">Pedido</button><button data-p="orcamento">Orçamento</button><button data-p="acomp">Acompanhar</button><button data-p="duvidas">Dúvidas</button><button data-p="contato">Contato</button>
     </div>
 
     <div class="pane on" id="p-pedido">
@@ -370,7 +370,13 @@ summary{min-height:48px;display:flex;align-items:center;font-weight:800;cursor:p
             <label>Horário<input name="hora" type="time" required></label>
           </div>
           <label>Entrega ou retirada<select name="modo" required><option value="">Selecione…</option><option>Retirada</option><option>Entrega</option></select></label>
-          <label><span id="endLbl">Endereço / observação da entrega ou retirada</span><input name="end" autocomplete="street-address"></label>
+          <div class="ret" id="retInfo" hidden><b>📍 Retirada na T&amp;M Salgados</b><span>Rua Carlito Pinto da Silva, 773</span><span>Bairro: Caxanga · Complemento: Casa</span><span>Referência: rua principal, ao lado do Corumim</span></div>
+          <div class="entb" id="entBox" hidden>
+            <b>Endereço de entrega</b>
+            <label>Rua e número<input name="rua" autocomplete="street-address" placeholder="Ex.: Rua das Flores, 120"></label>
+            <div class="two"><label>Bairro<input name="bairro" autocomplete="address-level3"></label><label>Complemento<input name="compl" placeholder="Ex.: casa, apto 201"></label></div>
+            <label>Ponto de referência<input name="refer" placeholder="Ex.: em frente à padaria"></label>
+          </div>
           <label>Complemento do pedido<textarea name="itens" rows="3" placeholder="Ex.: metade frito, metade congelado"></textarea></label>
           <label>Forma de pagamento<select name="forma" required><option>Pix</option><option>Dinheiro</option><option>Cartão de crédito</option><option>Cartão de débito</option></select></label>
           <div class="troco" id="trocoBox" hidden>
@@ -407,6 +413,9 @@ summary{min-height:48px;display:flex;align-items:center;font-weight:800;cursor:p
 
     <div class="pane" id="p-duvidas"><div id="faq"></div></div>
 
+    <div class="pane" id="p-acomp">
+      <div class="card"><h3>Acompanhe seu pedido</h3><p class="note" style="margin:0 0 12px">Os pedidos feitos neste aparelho aparecem aqui. A situação é atualizada automaticamente.</p><div id="acList"></div></div>
+    </div>
     <div class="pane" id="p-contato">
       <div class="card">
         <h3>Fale com a gente</h3>
@@ -543,6 +552,19 @@ body:not(.unlocked) .lockedhide{display:none!important}
 .fmt input{width:20px;height:20px;min-height:0;accent-color:var(--gold);margin:0}
 .fmt label:has(input:checked){border-color:var(--gold);background:light-dark(#fff3dc,#2c1d10)}
 .step2{display:grid;gap:8px;padding:12px;border-radius:14px;background:color-mix(in srgb,var(--green) 12%,transparent)}.step2 p{margin:0;font-weight:700;font-size:14.5px}
+.ret,.entb{display:grid;gap:4px;padding:12px 14px;border-radius:14px;background:light-dark(#faf5ef,#1a110b);border:1px solid var(--line)}.ret b,.entb>b{color:light-dark(var(--choco),var(--gold2))}.ret span{font-size:14.5px}.entb{gap:10px}
+.trk{border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:10px;background:var(--card)}
+.trk .hd{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.trk .hd b{font-size:15.5px}.trk .hd small{color:var(--mute);display:block;font-size:13px}
+.steps2{list-style:none;padding:0;margin:14px 0 4px;display:grid;gap:0}
+.steps2 li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:start;position:relative;padding-bottom:14px;color:var(--mute);font-weight:700}
+.steps2 li:last-child{padding-bottom:0}
+.steps2 li::after{content:"";position:absolute;left:14px;top:28px;bottom:0;width:2px;background:var(--line)}
+.steps2 li:last-child::after{display:none}
+.steps2 .dt{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--line);color:#fff;font-size:15px}
+.steps2 li.ok{color:var(--ink)}.steps2 li.ok .dt{background:var(--green)}.steps2 li.ok::after{background:var(--green)}
+.steps2 li.cur{color:var(--ink)}.steps2 li.cur .dt{background:var(--gold);box-shadow:0 0 0 5px color-mix(in srgb,var(--gold) 30%,transparent)}
+.steps2 li span small{display:block;font-weight:600;font-size:12.5px;color:var(--mute)}
+.trk .fim{margin:10px 0 0;padding:10px 12px;border-radius:12px;font-weight:800;font-size:14.5px}
 .troco{display:grid;gap:10px;padding:12px 14px;border-radius:14px;background:light-dark(#fff3dc,#2c1d10);border:1px dashed var(--gold)}
 .chk2{display:flex!important;grid-template-columns:none;align-items:center;gap:10px;font-weight:700;font-size:14.5px}.chk2 input{width:22px;height:22px;min-height:0;accent-color:var(--gold);margin:0;flex:none}
 .rcb{display:grid;gap:8px;margin-top:18px}.rcb .btn{width:100%;display:flex;align-items:center;justify-content:center;text-decoration:none;text-align:center}
@@ -759,7 +781,7 @@ document.getElementById('itens').onclick=e=>{const a=e.target.closest('[data-a]'
 const fPed=document.getElementById('fPed');
 const trocoSync=()=>{const din=fPed.forma.value==='Dinheiro',sem=fPed.semtroco.checked;document.getElementById('trocoBox').hidden=!din;fPed.troco.required=din&&!sem;fPed.troco.disabled=din&&sem;if(!din){fPed.troco.value='';fPed.semtroco.checked=false}};
 fPed.forma.addEventListener('change',trocoSync);fPed.semtroco.addEventListener('change',trocoSync);
-fPed.modo.onchange=()=>{document.getElementById('endLbl').textContent=fPed.modo.value==='Entrega'?'Endereço de entrega':'Endereço / observação da entrega ou retirada';fPed.end.required=fPed.modo.value==='Entrega'};
+fPed.modo.onchange=()=>{const ent=fPed.modo.value==='Entrega',ret=fPed.modo.value==='Retirada';document.getElementById('entBox').hidden=!ent;document.getElementById('retInfo').hidden=!ret;['rua','bairro','compl','refer'].forEach(n=>fPed[n].required=ent)};
 fPed.onsubmit=async e=>{e.preventDefault();const out=document.getElementById('oPed');const tot=drawCart();const ids=Object.keys(cart).filter(k=>cart[k]>0);
  if(!ids.length&&!fPed.itens.value.trim()){out.innerHTML='<p class="err">Adicione produtos do cardápio ou descreva o pedido.</p>';return}
  const v=fd(fPed);
@@ -768,19 +790,19 @@ fPed.onsubmit=async e=>{e.preventDefault();const out=document.getElementById('oP
  const itens=[...linhas,...(v.itens.trim()?[v.itens.trim()]:[])].join('\n');
  const din=v.forma==='Dinheiro',semTroco=din&&!!v.semtroco,troco=din&&!semTroco?num(v.troco):0;
  if(din&&!semTroco&&troco<tot){out.innerHTML=`<p class="err">O troco precisa ser para um valor maior que o total do pedido (${brl(tot)}). Ex.: troco para R$ 100,00.</p>`;fPed.troco.focus();return}
- const ped={troco,semTroco,cliente:v.nome.trim(),tel:v.tel.trim(),data:v.data,hora:v.hora,modo:v.modo,end:v.end.trim(),itens,valor:num(tot),pago:0,forma:v.forma,status:'Agendado',obs:v.obs.trim(),origem:'app',criado:Date.now(),rid:newId(),linhas:lin,extra};
+ const ped={troco,semTroco,cliente:v.nome.trim(),tel:v.tel.trim(),data:v.data,hora:v.hora,modo:v.modo,end:v.modo==='Entrega'?`${v.rua.trim()} – ${v.bairro.trim()} (${v.compl.trim()}). Ref.: ${v.refer.trim()}`:'',endereco:v.modo==='Entrega'?{rua:v.rua.trim(),bairro:v.bairro.trim(),complemento:v.compl.trim(),referencia:v.refer.trim()}:null,itens,valor:num(tot),pago:0,forma:v.forma,status:'Pedido recebido',obs:v.obs.trim(),origem:'app',criado:Date.now(),rid:newId()+Array.from(crypto.getRandomValues(new Uint8Array(6)),x=>x.toString(16).padStart(2,'0')).join(''),linhas:lin,extra};
  const btn=fPed.querySelector('button.btn');btn.disabled=true;btn.textContent='Registrando…';
  const ok=await registrarPedidoCliente(ped);window.__pedOk=ok;
  btn.disabled=false;btn.textContent='Enviar pedido';
  out.innerHTML='';
  showRecibo({...ped,id:ped.rid},'cliente',`Olá, T&M Salgados! Quero fazer um pedido:\n\n${ids.map(k=>{const p=prods.find(x=>x.id==k);return`• ${cart[k]}× ${p.g} – ${p.n} (${p.x}) = ${brl(p.p*cart[k])}`}).join('\n')}${v.itens.trim()?'\n• '+v.itens.trim():''}\n\nTotal estimado: ${brl(tot)}\nCliente: ${ped.cliente}\nTelefone: ${ped.tel}\n${ped.modo} em ${dt(ped.data)} às ${ped.hora}${ped.end?'\nEndereço/obs.: '+ped.end:''}\nPagamento: ${ped.forma}${trocoTxt(ped)?'\n💵 '+trocoTxt(ped):''}${ped.obs?'\nObs.: '+ped.obs:''}`);
- if(ok){cart={};save();drawCart();drawProds();fPed.reset();trocoSync()}
+ if(ok){cart={};save();drawCart();drawProds();fPed.reset();trocoSync();fPed.modo.onchange()}
 };
 document.getElementById('fOrc').onsubmit=e=>{e.preventDefault();const v=fd(e.target);
  send(`Olá, T&M Salgados! Gostaria de um orçamento de buffet:\n\nNome: ${v.nome}\nBuffet: ${v.tipo}\nConvidados: ${v.conv}\nData: ${dt(v.data)}\nLocal: ${v.local}${v.obs?'\nDetalhes: '+v.obs:''}`)};
 
 const seg=document.querySelector('.seg');
-const pane=p=>{seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));document.querySelectorAll('.pane').forEach(x=>x.classList.toggle('on',x.id==='p-'+p))};
+const pane=p=>{seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));document.querySelectorAll('.pane').forEach(x=>x.classList.toggle('on',x.id==='p-'+p));if(p==='acomp'&&typeof acRefresh==='function')acRefresh()};
 seg.onclick=e=>{const b=e.target.closest('[data-p]');if(b)pane(b.dataset.p)};
 
 const drawer=document.getElementById('drawer');
@@ -804,7 +826,7 @@ document.body.addEventListener('click',e=>{
 const route=()=>show(location.hash.slice(1));
 window.addEventListener('hashchange',route);
 // ===== Comprovante do pedido =====
-const EMP={nome:'T&M Salgados',tels:['(22) 99919-4516','(22) 99213-7453'],endereco:'',horario:'',insta:'@tm.salgados'};
+const EMP={nome:'T&M Salgados',tels:['(22) 99919-4516','(22) 99213-7453'],endereco:'Rua Carlito Pinto da Silva, 773 – Caxanga (casa). Ref.: rua principal, ao lado do Corumim',horario:'',insta:'@tm.salgados'};
 const horTxt=()=>EMP.horario?`T&M Salgados — Horário de funcionamento: ${EMP.horario}`:'T&M Salgados — Horário de funcionamento a confirmar. WhatsApp (22) 99919-4516';
 const telWa=t=>{const d=String(t||'').replace(/\D/g,'');return d?(d.length<=11?'55'+d:d):''};
 const nPed=o=>String(o.id||o.rid||'').replace(/[^a-z0-9]/gi,'').slice(-6).toUpperCase()||'------';
@@ -847,7 +869,7 @@ function reciboHTML(o){
 function trocoTxt(o){if(o.forma!=='Dinheiro')return'';if(o.semTroco)return'Sem troco (valor exato)';const t=num(o.troco);if(!t)return'';const d=Math.max(0,t-num(o.valor));return`Troco para ${brl(t)} (devolver ${brl(d)})`}
 function reciboTxt(o){
  const ps=pstat(o), L=Array.isArray(o.linhas)&&o.linhas.length?o.linhas.map(l=>`${l.q}× ${l.n} — ${brl(num(l.p)*num(l.q))}`).join('\n')+(o.extra?'\n'+o.extra:''):(o.itens||'');
- return`🧾 *COMPROVANTE DE PEDIDO* — nº ${nPed(o)}\n_${EMP.nome} · não é documento fiscal_\nWhatsApp ${EMP.tels.join(' / ')}${EMP.endereco?'\n'+EMP.endereco:''}\n\nCliente: ${o.cliente||''}\n${o.modo==='Entrega'?'Entrega':'Retirada'}: ${wd(o.data)}, ${fmtD(o.data)}${o.hora?' às '+o.hora:''}${o.end?'\n'+(o.modo==='Entrega'?'Endereço: ':'Obs.: ')+o.end:''}\n\n*Itens*\n${L}\n\n*TOTAL: ${brl(num(o.valor))}*\nPagamento: ${o.forma||''} · ${ps}${trocoTxt(o)?'\n💵 '+trocoTxt(o):''}\nRecebido: ${brl(num(o.pago))} · A receber: ${brl(saldo(o))}${o.obs?'\n\nObs.: '+o.obs:''}\n\n🕒 ${EMP.horario?'Horário de funcionamento: '+EMP.horario:'Horário de funcionamento a confirmar'}`;
+ return`🧾 *COMPROVANTE DE PEDIDO* — nº ${nPed(o)}\n_${EMP.nome} · não é documento fiscal_\nWhatsApp ${EMP.tels.join(' / ')}${EMP.endereco?'\n'+EMP.endereco:''}\n\nCliente: ${o.cliente||''}\n${o.modo==='Entrega'?'Entrega':'Retirada'}: ${wd(o.data)}, ${fmtD(o.data)}${o.hora?' às '+o.hora:''}${o.modo==='Entrega'?(o.end?'\nEndereço: '+o.end:''):'\n📍 Retirada: '+EMP.endereco}\n\n*Itens*\n${L}\n\n*TOTAL: ${brl(num(o.valor))}*\nPagamento: ${o.forma||''} · ${ps}${trocoTxt(o)?'\n💵 '+trocoTxt(o):''}\nRecebido: ${brl(num(o.pago))} · A receber: ${brl(saldo(o))}${o.obs?'\n\nObs.: '+o.obs:''}\n\n🕒 ${EMP.horario?'Horário de funcionamento: '+EMP.horario:'Horário de funcionamento a confirmar'}`;
 }
 // ----- comprovante em imagem (PNG) e PDF -----
 let logoImg=null;
@@ -874,7 +896,7 @@ async function reciboCanvas(o){
  y+=24;c.fillStyle=MUTE;c.font=`600 13.5px ${FT}`;c.fillText(`Emitido em ${dtHr(o.criado)}`,P,y);
  y+=22;c.fillStyle=LINE;c.fillRect(P,y,W-2*P,1);y+=26;
  // dados do cliente (2 colunas)
- const info=[['Cliente',o.cliente||''],['Telefone',o.tel||'—'],[o.modo==='Entrega'?'Entrega':'Retirada',`${wd(o.data)}, ${fmtD(o.data)}${o.hora?' às '+o.hora:''}`],[o.modo==='Entrega'?'Endereço':'Obs. da retirada',o.end||'—']];
+ const info=[['Cliente',o.cliente||''],['Telefone',o.tel||'—'],[o.modo==='Entrega'?'Entrega':'Retirada',`${wd(o.data)}, ${fmtD(o.data)}${o.hora?' às '+o.hora:''}`],[o.modo==='Entrega'?'Endereço':'Local de retirada',o.modo==='Entrega'?(o.end||'—'):(o.end?o.end+' · ':'')+EMP.endereco]];
  const cw=(W-2*P-24)/2;
  for(let i=0;i<info.length;i+=2){let mh=0;for(let k=0;k<2;k++){const it=info[i+k];if(!it)continue;const x=P+k*(cw+24);c.fillStyle=MUTE;c.font=`700 12px ${FT}`;c.fillText(it[0].toUpperCase(),x,y);c.fillStyle=INK;c.font=`700 16px ${FT}`;const ls=wrap(c,it[1],cw);ls.forEach((l,j)=>c.fillText(l,x,y+22+j*21));mh=Math.max(mh,22+ls.length*21)}y+=mh+14}
  // itens
@@ -951,7 +973,8 @@ async function salvar(tipo){
  }catch(e){return'erro'}
 }
 const rcm=document.createElement('div');rcm.className='modal rcm';rcm.innerHTML='<div class="card"><div id="rcBody"></div><div class="rcb" id="rcBtns"></div></div>';document.body.appendChild(rcm);
-rcm.addEventListener('click',async e=>{if(e.target===rcm||e.target.closest('[data-rcx]'))rcm.classList.remove('on');const sb=e.target.closest('#rcSend');if(sb){if(!rcCanvas){sb.textContent='Aguarde, gerando comprovante…';return}
+rcm.addEventListener('click',async e=>{if(e.target===rcm||e.target.closest('[data-rcx]'))rcm.classList.remove('on');if(e.target.closest('[data-acomp]')){rcm.classList.remove('on');go('cliente');pane('acomp');return}
+ const sb=e.target.closest('#rcSend');if(sb){if(!rcCanvas){sb.textContent='Aguarde, gerando comprovante…';return}
   const fmt=(rcm.querySelector('input[name=rcfmt]:checked')||{}).value||'png';sb.disabled=true;const old=sb.textContent;sb.textContent='Salvando…';
   const r=await salvar(fmt);sb.disabled=false;sb.textContent=old;
   const st=document.getElementById('rcStep2'),msg=document.getElementById('rcSt');
@@ -967,6 +990,7 @@ async function showRecibo(o,ctx,pedidoMsg){
  const body=document.getElementById('rcBody');
  body.innerHTML=(ctx==='cliente'?(window.__pedOk?'<p class="rok">✓ Pedido registrado na T&amp;M! Envie também pelo WhatsApp para confirmar.</p>':'<p class="rok">✓ Pedido pronto! Toque em “Enviar pedido para a T&amp;M” para concluir pelo WhatsApp.</p>'):'')+'<div class="rcimg"><p class="note" style="text-align:center;padding:40px 0">Gerando comprovante…</p></div>';
  const b=[];
+ if(ctx==='cliente'&&window.__pedOk)b.push('<button class="btn alt" data-acomp>Acompanhar meu pedido</button>');
  if(ctx==='cliente')b.push(`<a class="btn" href="https://wa.me/${WHATS}?text=${encodeURIComponent(pedidoMsg+'\n\nPedido nº '+nPed(o))}">Enviar pedido para a T&amp;M</a>`);
  const quem=ctx==='cliente'?'meu WhatsApp':'WhatsApp do cliente';
  b.push(`<fieldset class="fmt"><legend>Formato do comprovante</legend><label><input type="radio" name="rcfmt" value="png" checked><span>Imagem (PNG)</span></label><label><input type="radio" name="rcfmt" value="pdf"><span>PDF</span></label></fieldset>`);
@@ -986,7 +1010,9 @@ const hoje=()=>iso(new Date());
 const fmtD=s=>{if(!s)return'';const[y,m,d]=s.split('-');return`${d}/${m}`};
 const WD=['dom','seg','ter','qua','qui','sex','sáb'];
 const wd=s=>WD[new Date(s+'T12:00').getDay()];
-const STAT={Agendado:'#8a6d5c','Em produção':'var(--orange)',Pronto:'#2f7fc1',Entregue:'var(--green)',Cancelado:'#9a9a9a'};
+const STAT={'Pedido recebido':'#8a6d5c','Em preparo':'var(--orange)','Pronto para retirada':'#2f7fc1','Saiu para entrega':'#2f7fc1',Entregue:'var(--green)',Cancelado:'#9a9a9a'};
+const normSt=o=>{const s=o.status||'Pedido recebido';if(s==='Agendado')return'Pedido recebido';if(s==='Em produção')return'Em preparo';if(s==='Pronto')return o.modo==='Entrega'?'Saiu para entrega':'Pronto para retirada';return s};
+const nextSt=o=>{const s=normSt(o);if(s==='Pedido recebido')return'Em preparo';if(s==='Em preparo')return o.modo==='Entrega'?'Saiu para entrega':'Pronto para retirada';if(s==='Saiu para entrega'||s==='Pronto para retirada')return'Entregue';return null};
 const FORMAS=['Pix','Dinheiro','Cartão de crédito','Cartão de débito'];
 let staff=false, agDb=null, mode='local', peds=[], lems=[], pedsDb=[], reqs=[], loaded=false;
 let calY=new Date().getFullYear(), calM=new Date().getMonth(), selDay=hoje(), lmode='dia';
@@ -1049,17 +1075,17 @@ function renderCal(){
 }
 function pedTxt(o){return`*Pedido T&M Salgados*${o.origem==='app'?' (pelo app)':''}\n\nCliente: ${o.cliente||''}${o.tel?'\nTelefone: '+o.tel:''}\nData: ${fmtD(o.data)} (${wd(o.data)})${o.hora?' às '+o.hora:''}\n${o.modo||'Retirada'}${o.end?': '+o.end:''}\n\n${o.itens||''}\n\nTotal: ${brl(num(o.valor))}\nRecebido: ${brl(num(o.pago))} · A receber: ${brl(saldo(o))}\nPagamento: ${o.forma||''} (${pstat(o)})\nStatus: ${o.status||'Agendado'}${o.obs?'\nObs.: '+o.obs:''}`}
 function pedCard(o){
- const c=STAT[o.status]||STAT.Agendado, ps=pstat(o), sd=saldo(o);
+ const stn=normSt(o), c=STAT[stn]||STAT['Pedido recebido'], ps=pstat(o), sd=saldo(o), nx=nextSt(o);
  const tel=String(o.tel||'').replace(/\D/g,'');
  const wa=tel?`<a class="mini go" href="https://wa.me/${tel.length<=11?'55'+tel:tel}">WhatsApp</a>`:'';
  return`<div class="card oc" style="--c:${c}">
-  <div class="r1"><div><b>${esc(o.cliente||'Sem nome')}</b><div class="when">${wd(o.data)}, ${fmtD(o.data)}${o.hora?' · '+esc(o.hora):''}</div></div><span class="st" style="--c:${c}">${esc(o.status||'Agendado')}</span></div>
+  <div class="r1"><div><b>${esc(o.cliente||'Sem nome')}</b><div class="when">${wd(o.data)}, ${fmtD(o.data)}${o.hora?' · '+esc(o.hora):''}</div></div><span class="st" style="--c:${c}">${esc(stn)}</span></div>
   <div class="badges">${o.origem==='app'?'<span style="background:var(--choco);color:#fff">'+(o.src==='app'?'Novo · pelo app':'Pelo app')+'</span>':''}<span>${o.modo==='Entrega'?'Entrega':'Retirada'}</span>${trocoTxt(o)?`<span>💵 ${esc(trocoTxt(o))}</span>`:''}${o.forma?`<span>${esc(o.forma)}</span>`:''}<span class="${ps==='Pago'?'pg':'pp'}">${ps}</span></div>
   ${o.end?`<p class="obs2">${o.modo==='Entrega'?'Endereço: ':'Obs.: '}${esc(o.end)}</p>`:''}
   ${o.itens?`<p class="itx">${esc(o.itens)}</p>`:''}
   ${o.obs?`<p class="obs2">${esc(o.obs)}</p>`:''}
   <div class="money"><div>Total<b>${brl(num(o.valor))}</b></div><div>Recebido<b>${brl(num(o.pago))}</b></div><div class="${sd>0?'due':''}">A receber<b>${brl(sd)}</b></div></div>
-  <div class="oacts">${sd>0?`<button class="mini" data-rec="${o.id}">Registrar pagamento</button>`:''}<button class="mini" data-edp="${o.id}">Editar</button>${wa}<button class="mini" data-rc="${o.id}">Enviar comprovante</button></div></div>`;
+  <div class="oacts">${sd>0?`<button class="mini" data-rec="${o.id}">Registrar pagamento</button>`:''}${nx?`<button class="mini" data-nx="${o.id}">→ ${nx}</button>`:''}<button class="mini" data-edp="${o.id}">Editar</button>${wa}<button class="mini" data-rc="${o.id}">Enviar comprovante</button></div></div>`;
 }
 function lemCard(x){
  return`<div class="card rem${x.feito?' done':''}"><input type="checkbox" data-tg="${x.id}" ${x.feito?'checked':''} aria-label="Concluído"><div><b>${esc(x.titulo||'Lembrete')}</b><div class="when">${wd(x.data)}, ${fmtD(x.data)}${x.hora?' · '+esc(x.hora):''}</div>${x.nota?`<div class="obs2" style="margin:4px 0 0">${esc(x.nota)}</div>`:''}</div><button class="mini" data-edl="${x.id}">Editar</button></div>`;
@@ -1094,7 +1120,7 @@ sheet.addEventListener('click',e=>{if(e.target===sheet||e.target.closest('[data-
 const opt=(arr,v)=>arr.map(a=>`<option${a===v?' selected':''}>${a}</option>`).join('');
 const xBtn='<button type="button" class="mini" data-cs aria-label="Fechar">✕</button>';
 function formPed(o){
- const n=!o; o=o||{id:newId(),data:selDay,modo:'Retirada',status:'Agendado',forma:'Pix',valor:'',pago:0};
+ const n=!o; o=o||{id:newId(),data:selDay,modo:'Retirada',status:'Pedido recebido',forma:'Pix',valor:'',pago:0};
  box.innerHTML=`<h3>${n?'Novo pedido':'Editar pedido'}${xBtn}</h3>
  <form id="fp">
   <label>Cliente<input name="cliente" required value="${esc(o.cliente||'')}"></label>
@@ -1106,7 +1132,7 @@ function formPed(o){
   <div class="addp"><select id="addProd" aria-label="Adicionar produto do cardápio"><option value="">+ Adicionar do cardápio…</option>${prods.map(p=>`<option value="${p.id}">${esc(p.g+' – '+p.n)} (${brl(p.p)})</option>`).join('')}</select></div>
   <div class="two"><label>Valor total (R$)<input name="valor" type="number" step="0.01" min="0" required value="${esc(o.valor)}"></label><label>Valor recebido (R$)<input name="pago" type="number" step="0.01" min="0" value="${esc(o.pago||0)}"></label></div>
   <button type="button" class="mini" id="pagoTudo" style="justify-self:start">Recebido o valor total</button>
-  <div class="two"><label>Forma de pagamento<select name="forma">${opt(FORMAS,o.forma)}</select></label><label>Status do pedido<select name="status">${opt(Object.keys(STAT),o.status)}</select></label></div>
+  <div class="two"><label>Forma de pagamento<select name="forma">${opt(FORMAS,o.forma)}</select></label><label>Status do pedido<select name="status">${opt(Object.keys(STAT),normSt(o))}</select></label></div>
   <label>Troco para (R$, se pagar em dinheiro)<input name="troco" type="number" step="0.01" min="0" value="${esc(o.troco||'')}"></label>
   <label>Observações<textarea name="obs" rows="2">${esc(o.obs||'')}</textarea></label>
   <p class="err" id="ferr" hidden></p>
@@ -1155,6 +1181,7 @@ document.getElementById('agList').addEventListener('click',async e=>{
  const t=e.target;
  if(t.id==='addHere')return formPed();
  const rcb=t.closest('[data-rc]');if(rcb)return showRecibo(peds.find(o=>o.id===rcb.dataset.rc),'equipe');
+ const nb=t.closest('[data-nx]');if(nb){const o=peds.find(x=>x.id===nb.dataset.nx);const n2=o&&nextSt(o);if(n2){nb.disabled=true;try{await put('pedidos',{...o,status:n2})}catch(_){nb.disabled=false}}return}
  const ep=t.closest('[data-edp]');if(ep)return formPed(peds.find(o=>o.id===ep.dataset.edp));
  const rc=t.closest('[data-rec]');if(rc)return formRec(peds.find(o=>o.id===rc.dataset.rec));
  const el=t.closest('[data-edl]');if(el)return formLem(lems.find(x=>x.id===el.dataset.edl));
@@ -1165,7 +1192,7 @@ document.getElementById('agList').addEventListener('click',async e=>{
 async function registrarPedidoCliente(ped){
  try{
   if(staff){await put('pedidos',{...ped,id:ped.rid||newId()});return true}
-  if(mode==='cloud'){const{rid,...d}=ped;await sbReq('POST','/rest/v1/pedidos',{anon:true,prefer:'return=minimal',body:{id:rid||newId(),dados:{...d,origem:'app',pago:0}}});return true}
+  if(mode==='cloud'){const{rid,...d}=ped;const id=rid||newId();await sbReq('POST','/rest/v1/pedidos',{anon:true,prefer:'return=minimal',body:{id,dados:{...d,origem:'app',pago:0}}});meusAdd({id,criado:Date.now(),data:d.data,hora:d.hora,modo:d.modo,valor:d.valor,itens:d.itens});return true}
   const C=window.claude;if(!C||typeof C.use!=='function')return false;
   const user=await C.use('user'), db=await C.use('db');if(!user||!db)return false;
   const uid=await user.id();if(!uid)return false;
@@ -1262,6 +1289,29 @@ function enableStaff(){
  agDb.collection('agenda/main/lembretes').onSnapshot(s=>{lems=s.docs.map(d=>({id:d.id,...d.data()}));if(!s.metadata.fromCache)got.l=true;fin();renderAg()},onErr);
 })();
 
+// ----- acompanhamento do pedido pelo cliente -----
+const MKEY='tm-meus-pedidos';
+const meusGet=()=>{try{return JSON.parse(ST.get(MKEY)||'[]')}catch(_){return[]}};
+function meusAdd(x){const l=meusGet().filter(y=>y.id!==x.id);l.unshift(x);ST.set(MKEY,JSON.stringify(l.slice(0,15)))}
+let acSt={}, acTimer=null;
+const acSteps=m=>['Pedido recebido','Em preparo',m==='Entrega'?'Saiu para entrega':'Pronto para retirada'];
+const acHint={'Pedido recebido':'A T&M recebeu seu pedido','Em preparo':'Seu pedido está sendo preparado','Saiu para entrega':'Está a caminho do endereço informado','Pronto para retirada':'Pode retirar na T&M Salgados'};
+function acDraw(){
+ const el=document.getElementById('acList');const l=meusGet();
+ if(!l.length){el.innerHTML='<div class="empty">Você ainda não fez pedidos por este aparelho.<br><button class="btn" style="margin-top:12px" data-go="cliente" data-sub="pedido">Fazer pedido</button></div>';return}
+ el.innerHTML=l.map(p=>{const r=acSt[p.id]||{};const modo=r.modo||p.modo;const st=normSt({status:r.status||'Pedido recebido',modo});const steps=acSteps(modo);
+  const idx=st==='Entregue'?3:Math.max(0,steps.indexOf(st));
+  const fim=st==='Entregue'?'<p class="fim" style="background:color-mix(in srgb,var(--green) 15%,transparent);color:light-dark(#22702a,#8fdc86)">✓ Pedido entregue. Obrigado pela preferência!</p>':st==='Cancelado'?'<p class="fim" style="background:#9a9a9a22">Pedido cancelado. Fale com a T&amp;M pelo WhatsApp.</p>':'';
+  return`<div class="trk"><div class="hd"><div><b>Pedido nº ${nPed(p)}</b><small>${modo==='Entrega'?'Entrega':'Retirada'} · ${wd(p.data)}, ${fmtD(p.data)}${p.hora?' às '+esc(p.hora):''}</small></div><b style="color:light-dark(#b86e05,var(--gold2));white-space:nowrap">${brl(num(p.valor))}</b></div>
+  ${st==='Cancelado'?'':`<ol class="steps2">${steps.map((s,i)=>`<li class="${i<idx||st==='Entregue'?'ok':i===idx?'cur':''}"><span class="dt">${i<idx||st==='Entregue'?'✓':i+1}</span><span>${s}${i===idx&&st!=='Entregue'?`<small>${acHint[s]||''}</small>`:''}</span></li>`).join('')}</ol>`}${fim}</div>`}).join('')+(acErr?'<p class="note" style="margin-top:10px">Sem conexão agora. Mostrando a última situação conhecida.</p>':'');
+}
+let acErr=false;
+async function acRefresh(){
+ const l=meusGet();acDraw();if(!l.length||mode!=='cloud')return;
+ try{const rows=await sbReq('POST','/rest/v1/rpc/status_pedidos',{anon:true,body:{ids:l.map(x=>x.id)}});acSt={};(rows||[]).forEach(r=>acSt[r.id]=r);acErr=false}catch(_){acErr=true}
+ acDraw();
+ clearTimeout(acTimer);acTimer=setTimeout(()=>{const pn=document.getElementById('p-acomp');if(pn&&pn.classList.contains('on')&&cur==='cliente')acRefresh()},30000);
+}
 // ===== Nuvem (Supabase): login da equipe, agenda sincronizada, galeria e pedidos dos clientes =====
 const SB={url:'https://stzspnwtwjrbbamaqjzt.supabase.co',key:'sb_publishable_tmImx-XxNRYY9kxcsrySOQ_BRUrdyUr'};
 const SKEY='tm-sb-sessao';
