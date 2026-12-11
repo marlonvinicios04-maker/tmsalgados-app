@@ -373,6 +373,10 @@ summary{min-height:48px;display:flex;align-items:center;font-weight:800;cursor:p
           <label><span id="endLbl">Endereço / observação da entrega ou retirada</span><input name="end" autocomplete="street-address"></label>
           <label>Complemento do pedido<textarea name="itens" rows="3" placeholder="Ex.: metade frito, metade congelado"></textarea></label>
           <label>Forma de pagamento<select name="forma" required><option>Pix</option><option>Dinheiro</option><option>Cartão de crédito</option><option>Cartão de débito</option></select></label>
+          <div class="troco" id="trocoBox" hidden>
+            <label>Troco para quanto? (R$)<input name="troco" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Ex.: 100,00"></label>
+            <label class="chk2"><input type="checkbox" name="semtroco"> Não preciso de troco (vou pagar o valor exato)</label>
+          </div>
           <label>Observações<textarea name="obs" rows="2"></textarea></label>
           <p class="note" style="margin:0">Campos obrigatórios: cliente, telefone, data, horário e entrega ou retirada.</p>
           <button class="btn">Enviar pedido</button>
@@ -539,6 +543,8 @@ body:not(.unlocked) .lockedhide{display:none!important}
 .fmt input{width:20px;height:20px;min-height:0;accent-color:var(--gold);margin:0}
 .fmt label:has(input:checked){border-color:var(--gold);background:light-dark(#fff3dc,#2c1d10)}
 .step2{display:grid;gap:8px;padding:12px;border-radius:14px;background:color-mix(in srgb,var(--green) 12%,transparent)}.step2 p{margin:0;font-weight:700;font-size:14.5px}
+.troco{display:grid;gap:10px;padding:12px 14px;border-radius:14px;background:light-dark(#fff3dc,#2c1d10);border:1px dashed var(--gold)}
+.chk2{display:flex!important;grid-template-columns:none;align-items:center;gap:10px;font-weight:700;font-size:14.5px}.chk2 input{width:22px;height:22px;min-height:0;accent-color:var(--gold);margin:0;flex:none}
 .rcb{display:grid;gap:8px;margin-top:18px}.rcb .btn{width:100%;display:flex;align-items:center;justify-content:center;text-decoration:none;text-align:center}
 .modal{position:fixed;inset:0;z-index:50;background:#0009;display:none;place-items:center;padding:16px}.modal.on{display:grid}
 .modal .card{max-width:460px;width:100%;max-height:85vh;overflow:auto}
@@ -751,6 +757,8 @@ cAdd.innerHTML+=prods.map(p=>`<option value="${p.id}">${esc(p.g+' – '+p.n)} ($
 cAdd.onchange=()=>{const k=cAdd.value;if(!k)return;cart[k]=(cart[k]||0)+1;save();drawCart();drawProds();cAdd.value=''};
 document.getElementById('itens').onclick=e=>{const a=e.target.closest('[data-a]'),m=e.target.closest('[data-m]');if(a)cart[a.dataset.a]=(cart[a.dataset.a]||0)+1;else if(m)cart[m.dataset.m]=Math.max(0,(cart[m.dataset.m]||0)-1);else return;if(!cart[(a||m).dataset[a?'a':'m']])delete cart[(a||m).dataset[a?'a':'m']];save();drawCart();drawProds()};
 const fPed=document.getElementById('fPed');
+const trocoSync=()=>{const din=fPed.forma.value==='Dinheiro',sem=fPed.semtroco.checked;document.getElementById('trocoBox').hidden=!din;fPed.troco.required=din&&!sem;fPed.troco.disabled=din&&sem;if(!din){fPed.troco.value='';fPed.semtroco.checked=false}};
+fPed.forma.addEventListener('change',trocoSync);fPed.semtroco.addEventListener('change',trocoSync);
 fPed.modo.onchange=()=>{document.getElementById('endLbl').textContent=fPed.modo.value==='Entrega'?'Endereço de entrega':'Endereço / observação da entrega ou retirada';fPed.end.required=fPed.modo.value==='Entrega'};
 fPed.onsubmit=async e=>{e.preventDefault();const out=document.getElementById('oPed');const tot=drawCart();const ids=Object.keys(cart).filter(k=>cart[k]>0);
  if(!ids.length&&!fPed.itens.value.trim()){out.innerHTML='<p class="err">Adicione produtos do cardápio ou descreva o pedido.</p>';return}
@@ -758,13 +766,15 @@ fPed.onsubmit=async e=>{e.preventDefault();const out=document.getElementById('oP
  const linhas=ids.map(k=>{const p=prods.find(x=>x.id==k);return`${cart[k]}× ${p.g} – ${p.n}`});
  const lin=ids.map(k=>{const p=prods.find(x=>x.id==k);return{q:cart[k],n:`${p.g} – ${p.n}`,p:p.p}});const extra=v.itens.trim();
  const itens=[...linhas,...(v.itens.trim()?[v.itens.trim()]:[])].join('\n');
- const ped={cliente:v.nome.trim(),tel:v.tel.trim(),data:v.data,hora:v.hora,modo:v.modo,end:v.end.trim(),itens,valor:num(tot),pago:0,forma:v.forma,status:'Agendado',obs:v.obs.trim(),origem:'app',criado:Date.now(),rid:newId(),linhas:lin,extra};
+ const din=v.forma==='Dinheiro',semTroco=din&&!!v.semtroco,troco=din&&!semTroco?num(v.troco):0;
+ if(din&&!semTroco&&troco<tot){out.innerHTML=`<p class="err">O troco precisa ser para um valor maior que o total do pedido (${brl(tot)}). Ex.: troco para R$ 100,00.</p>`;fPed.troco.focus();return}
+ const ped={troco,semTroco,cliente:v.nome.trim(),tel:v.tel.trim(),data:v.data,hora:v.hora,modo:v.modo,end:v.end.trim(),itens,valor:num(tot),pago:0,forma:v.forma,status:'Agendado',obs:v.obs.trim(),origem:'app',criado:Date.now(),rid:newId(),linhas:lin,extra};
  const btn=fPed.querySelector('button.btn');btn.disabled=true;btn.textContent='Registrando…';
  const ok=await registrarPedidoCliente(ped);window.__pedOk=ok;
  btn.disabled=false;btn.textContent='Enviar pedido';
  out.innerHTML='';
- showRecibo({...ped,id:ped.rid},'cliente',`Olá, T&M Salgados! Quero fazer um pedido:\n\n${ids.map(k=>{const p=prods.find(x=>x.id==k);return`• ${cart[k]}× ${p.g} – ${p.n} (${p.x}) = ${brl(p.p*cart[k])}`}).join('\n')}${v.itens.trim()?'\n• '+v.itens.trim():''}\n\nTotal estimado: ${brl(tot)}\nCliente: ${ped.cliente}\nTelefone: ${ped.tel}\n${ped.modo} em ${dt(ped.data)} às ${ped.hora}${ped.end?'\nEndereço/obs.: '+ped.end:''}\nPagamento: ${ped.forma}${ped.obs?'\nObs.: '+ped.obs:''}`);
- if(ok){cart={};save();drawCart();drawProds();fPed.reset()}
+ showRecibo({...ped,id:ped.rid},'cliente',`Olá, T&M Salgados! Quero fazer um pedido:\n\n${ids.map(k=>{const p=prods.find(x=>x.id==k);return`• ${cart[k]}× ${p.g} – ${p.n} (${p.x}) = ${brl(p.p*cart[k])}`}).join('\n')}${v.itens.trim()?'\n• '+v.itens.trim():''}\n\nTotal estimado: ${brl(tot)}\nCliente: ${ped.cliente}\nTelefone: ${ped.tel}\n${ped.modo} em ${dt(ped.data)} às ${ped.hora}${ped.end?'\nEndereço/obs.: '+ped.end:''}\nPagamento: ${ped.forma}${trocoTxt(ped)?'\n💵 '+trocoTxt(ped):''}${ped.obs?'\nObs.: '+ped.obs:''}`);
+ if(ok){cart={};save();drawCart();drawProds();fPed.reset();trocoSync()}
 };
 document.getElementById('fOrc').onsubmit=e=>{e.preventDefault();const v=fd(e.target);
  send(`Olá, T&M Salgados! Gostaria de um orçamento de buffet:\n\nNome: ${v.nome}\nBuffet: ${v.tipo}\nConvidados: ${v.conv}\nData: ${dt(v.data)}\nLocal: ${v.local}${v.obs?'\nDetalhes: '+v.obs:''}`)};
@@ -834,9 +844,10 @@ function reciboHTML(o){
  <hr><div class="rqr"><div class="qrb"></div><small>Escaneie para ver o horário de funcionamento</small></div>
  <p class="rthx">Obrigado pela preferência!</p></div>`;
 }
+function trocoTxt(o){if(o.forma!=='Dinheiro')return'';if(o.semTroco)return'Sem troco (valor exato)';const t=num(o.troco);if(!t)return'';const d=Math.max(0,t-num(o.valor));return`Troco para ${brl(t)} (devolver ${brl(d)})`}
 function reciboTxt(o){
  const ps=pstat(o), L=Array.isArray(o.linhas)&&o.linhas.length?o.linhas.map(l=>`${l.q}× ${l.n} — ${brl(num(l.p)*num(l.q))}`).join('\n')+(o.extra?'\n'+o.extra:''):(o.itens||'');
- return`🧾 *COMPROVANTE DE PEDIDO* — nº ${nPed(o)}\n_${EMP.nome} · não é documento fiscal_\nWhatsApp ${EMP.tels.join(' / ')}${EMP.endereco?'\n'+EMP.endereco:''}\n\nCliente: ${o.cliente||''}\n${o.modo==='Entrega'?'Entrega':'Retirada'}: ${wd(o.data)}, ${fmtD(o.data)}${o.hora?' às '+o.hora:''}${o.end?'\n'+(o.modo==='Entrega'?'Endereço: ':'Obs.: ')+o.end:''}\n\n*Itens*\n${L}\n\n*TOTAL: ${brl(num(o.valor))}*\nPagamento: ${o.forma||''} · ${ps}\nRecebido: ${brl(num(o.pago))} · A receber: ${brl(saldo(o))}${o.obs?'\n\nObs.: '+o.obs:''}\n\n🕒 ${EMP.horario?'Horário de funcionamento: '+EMP.horario:'Horário de funcionamento a confirmar'}`;
+ return`🧾 *COMPROVANTE DE PEDIDO* — nº ${nPed(o)}\n_${EMP.nome} · não é documento fiscal_\nWhatsApp ${EMP.tels.join(' / ')}${EMP.endereco?'\n'+EMP.endereco:''}\n\nCliente: ${o.cliente||''}\n${o.modo==='Entrega'?'Entrega':'Retirada'}: ${wd(o.data)}, ${fmtD(o.data)}${o.hora?' às '+o.hora:''}${o.end?'\n'+(o.modo==='Entrega'?'Endereço: ':'Obs.: ')+o.end:''}\n\n*Itens*\n${L}\n\n*TOTAL: ${brl(num(o.valor))}*\nPagamento: ${o.forma||''} · ${ps}${trocoTxt(o)?'\n💵 '+trocoTxt(o):''}\nRecebido: ${brl(num(o.pago))} · A receber: ${brl(saldo(o))}${o.obs?'\n\nObs.: '+o.obs:''}\n\n🕒 ${EMP.horario?'Horário de funcionamento: '+EMP.horario:'Horário de funcionamento a confirmar'}`;
 }
 // ----- comprovante em imagem (PNG) e PDF -----
 let logoImg=null;
@@ -889,6 +900,7 @@ async function reciboCanvas(o){
   const col=it[0]==='Status'?(ps==='Pago'?'#22702a':'#c0610a'):it[0]==='A receber'&&saldo(o)>0?'#c0610a':INK;
   c.fillStyle=col;let fs=16;c.font=`800 ${fs}px ${FT}`;while(c.measureText(it[1]).width>bw-20&&fs>11){fs--;c.font=`800 ${fs}px ${FT}`}c.fillText(it[1],x+12,y+48)});
  y+=64+26;
+ if(trocoTxt(o)){c.fillStyle='#fff6e6';rr(c,P,y-10,W-2*P,40,10);c.fill();c.fillStyle=CH;c.font=`800 15px ${FT}`;c.fillText('Dinheiro: '+trocoTxt(o),P+16,y+16);y+=48}
  // observações
  if(o.obs){c.font=`600 15px ${FT}`;const ls=wrap(c,o.obs,W-2*P-36);const h=42+ls.length*21;c.fillStyle='#fff6e6';rr(c,P,y,W-2*P,h,10);c.fill();c.fillStyle=GOLD;c.fillRect(P,y,4,h);
   c.fillStyle=MUTE;c.font=`800 12px ${FT}`;c.fillText('OBSERVAÇÕES',P+18,y+24);c.fillStyle=INK;c.font=`600 15px ${FT}`;ls.forEach((l,j)=>c.fillText(l,P+18,y+46+j*21));y+=h+26}
@@ -1042,7 +1054,7 @@ function pedCard(o){
  const wa=tel?`<a class="mini go" href="https://wa.me/${tel.length<=11?'55'+tel:tel}">WhatsApp</a>`:'';
  return`<div class="card oc" style="--c:${c}">
   <div class="r1"><div><b>${esc(o.cliente||'Sem nome')}</b><div class="when">${wd(o.data)}, ${fmtD(o.data)}${o.hora?' · '+esc(o.hora):''}</div></div><span class="st" style="--c:${c}">${esc(o.status||'Agendado')}</span></div>
-  <div class="badges">${o.origem==='app'?'<span style="background:var(--choco);color:#fff">'+(o.src==='app'?'Novo · pelo app':'Pelo app')+'</span>':''}<span>${o.modo==='Entrega'?'Entrega':'Retirada'}</span>${o.forma?`<span>${esc(o.forma)}</span>`:''}<span class="${ps==='Pago'?'pg':'pp'}">${ps}</span></div>
+  <div class="badges">${o.origem==='app'?'<span style="background:var(--choco);color:#fff">'+(o.src==='app'?'Novo · pelo app':'Pelo app')+'</span>':''}<span>${o.modo==='Entrega'?'Entrega':'Retirada'}</span>${trocoTxt(o)?`<span>💵 ${esc(trocoTxt(o))}</span>`:''}${o.forma?`<span>${esc(o.forma)}</span>`:''}<span class="${ps==='Pago'?'pg':'pp'}">${ps}</span></div>
   ${o.end?`<p class="obs2">${o.modo==='Entrega'?'Endereço: ':'Obs.: '}${esc(o.end)}</p>`:''}
   ${o.itens?`<p class="itx">${esc(o.itens)}</p>`:''}
   ${o.obs?`<p class="obs2">${esc(o.obs)}</p>`:''}
@@ -1095,6 +1107,7 @@ function formPed(o){
   <div class="two"><label>Valor total (R$)<input name="valor" type="number" step="0.01" min="0" required value="${esc(o.valor)}"></label><label>Valor recebido (R$)<input name="pago" type="number" step="0.01" min="0" value="${esc(o.pago||0)}"></label></div>
   <button type="button" class="mini" id="pagoTudo" style="justify-self:start">Recebido o valor total</button>
   <div class="two"><label>Forma de pagamento<select name="forma">${opt(FORMAS,o.forma)}</select></label><label>Status do pedido<select name="status">${opt(Object.keys(STAT),o.status)}</select></label></div>
+  <label>Troco para (R$, se pagar em dinheiro)<input name="troco" type="number" step="0.01" min="0" value="${esc(o.troco||'')}"></label>
   <label>Observações<textarea name="obs" rows="2">${esc(o.obs||'')}</textarea></label>
   <p class="err" id="ferr" hidden></p>
   <div class="fbtns">${n?'':'<button type="button" class="btn danger" id="delP">Excluir</button>'}<button class="btn" style="flex:1">Salvar pedido</button></div>
@@ -1106,7 +1119,7 @@ function formPed(o){
  const dp=document.getElementById('delP');
  if(dp)dp.onclick=async()=>{if(dp.dataset.ok){try{await del('pedidos',o.id);closeS()}catch(_){showErr('Não foi possível excluir.')}}else{dp.dataset.ok=1;dp.textContent='Confirmar exclusão'}};
  f.onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(f));
-  const obj={...o,...v,valor:num(v.valor),pago:num(v.pago),cliente:v.cliente.trim(),atualizado:Date.now()};if(n)obj.criado=Date.now();
+  const obj={...o,...v,troco:v.forma==='Dinheiro'?num(v.troco):0,semTroco:v.forma==='Dinheiro'&&!num(v.troco)&&!!o.semTroco,valor:num(v.valor),pago:num(v.pago),cliente:v.cliente.trim(),atualizado:Date.now()};if(n)obj.criado=Date.now();
   try{await put('pedidos',obj);selDay=obj.data;const d=new Date(obj.data+'T12:00');calY=d.getFullYear();calM=d.getMonth();closeS();renderAg()}catch(err){showErr(err&&err.code==='quota_exceeded'?'Limite de armazenamento atingido.':'Não foi possível salvar. Tente de novo.')}};
 }
 function showErr(t){const e=document.getElementById('ferr');if(e){e.hidden=false;e.textContent=t}}
