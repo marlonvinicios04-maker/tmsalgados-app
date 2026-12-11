@@ -96,6 +96,7 @@ h2{color:light-dark(var(--choco),var(--gold2))}
     <div class="dlinks"><div class="dlab">Menu</div><div id="drawerLinks" style="display:grid;gap:4px"></div></div>
     <div class="dfoot2">
       <button class="btn" data-go="cliente" data-sub="pedido" data-close>Fazer pedido</button>
+      <button class="btn alt" data-share-cat data-close>Compartilhar catálogo</button>
       <p>Siga no Instagram <a href="https://instagram.com/tm.salgados">@tm.salgados</a></p>
     </div>
   </nav>
@@ -273,7 +274,7 @@ h2{color:light-dark(var(--choco),var(--gold2))}
   <div class="wrap">
     <h2>Nossos produtos</h2>
     <p style="margin:0;color:var(--mute)">Tudo artesanal, feito com ingredientes selecionados. Escolha, monte seu pedido e envie pelo WhatsApp.</p>
-    <div class="tools"><input class="search" id="q" type="search" placeholder="Buscar: pizza, pastel, lasanha…" aria-label="Buscar produto"></div>
+    <div class="tools"><input class="search" id="q" type="search" placeholder="Buscar: pizza, pastel, lasanha…" aria-label="Buscar produto"><button class="btn alt" data-share-cat style="min-height:46px">Compartilhar catálogo</button></div>
     <div class="chips" id="cats"></div>
     <div class="grid" id="lista" style="margin-top:14px"></div>
   </div>
@@ -676,10 +677,10 @@ const galBase=[
  {src:'g4-sabores.jpg',titulo:'Nossos sabores',legenda:'Coxinha, kibe, risole de carne, queijo com presunto e enroladinho de salsicha. Pequenos salgados, grandes momentos!'}
 ];
 let galDb=[], galAssets=null, galDbRef=null;
-const galAll=()=>[...galDb.map(g=>({src:'/_blob/'+encodeURIComponent(g.asset),titulo:g.titulo,legenda:g.legenda,id:g.id,asset:g.asset,novo:(Date.now()-(g.criado||0))<15*864e5})),...galBase];
+const galAll=()=>[...galDb.map(g=>({src:g.src||('/_blob/'+encodeURIComponent(g.asset)),caminho:g.caminho,titulo:g.titulo,legenda:g.legenda,id:g.id,asset:g.asset,novo:(Date.now()-(g.criado||0))<15*864e5})),...galBase];
 const drawNews=()=>{
  const all=galAll();
- document.getElementById('gal').innerHTML=all.map((g,i)=>`<div class="card gi" role="button" tabindex="0" data-gi="${i}" aria-label="Ampliar: ${esc(g.titulo)}"><div class="im"><img src="${g.src}" alt="${esc(g.titulo)}" loading="lazy">${g.novo?'<span class="nw">Novo</span>':''}${g.id&&staff&&galAssets&&document.body.classList.contains('unlocked')?`<button class="gdel" data-gdel="${esc(g.id)}">Excluir</button>`:''}<span class="zoom" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4M11 8v6M8 11h6"/></svg></span></div><div class="tx"><b>${esc(g.titulo)}</b>${g.legenda?`<small>${esc(g.legenda)}</small>`:''}</div></div>`).join('');
+ document.getElementById('gal').innerHTML=all.map((g,i)=>`<div class="card gi" role="button" tabindex="0" data-gi="${i}" aria-label="Ampliar: ${esc(g.titulo)}"><div class="im"><img src="${g.src}" alt="${esc(g.titulo)}" loading="lazy">${g.novo?'<span class="nw">Novo</span>':''}${g.id&&staff&&(galAssets||mode==='cloud')&&document.body.classList.contains('unlocked')?`<button class="gdel" data-gdel="${esc(g.id)}">Excluir</button>`:''}<span class="zoom" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4M11 8v6M8 11h6"/></svg></span></div><div class="tx"><b>${esc(g.titulo)}</b>${g.legenda?`<small>${esc(g.legenda)}</small>`:''}</div></div>`).join('');
 };
 // lightbox
 const lb=document.createElement('div');lb.className='lb';lb.setAttribute('role','dialog');lb.setAttribute('aria-modal','true');
@@ -698,7 +699,9 @@ document.getElementById('gal').addEventListener('click',async e=>{
  const del=e.target.closest('[data-gdel]');
  if(del){e.stopPropagation();const g=galDb.find(x=>x.id===del.dataset.gdel);if(!g)return;
   if(!del.dataset.ok){del.dataset.ok=1;del.textContent='Confirmar?';return}
-  del.textContent='Excluindo…';try{await galDbRef.collection('galeria').doc(g.id).delete();try{await galAssets.delete(g.asset)}catch(_){}}catch(_){del.textContent='Erro'}return}
+  del.textContent='Excluindo…';
+  if(mode==='cloud'){try{await sbReq('DELETE',`/rest/v1/galeria?id=eq.${encodeURIComponent(g.id)}`,{prefer:'return=minimal'});try{await sbReq('DELETE',`/storage/v1/object/galeria/${g.caminho.split('/').map(encodeURIComponent).join('/')}`)}catch(_){}cloudLoadGaleria()}catch(_){del.textContent='Erro'}return}
+  try{await galDbRef.collection('galeria').doc(g.id).delete();try{await galAssets.delete(g.asset)}catch(_){}}catch(_){del.textContent='Erro'}return}
  const c=e.target.closest('[data-gi]');if(c)lbShow(+c.dataset.gi)});
 document.getElementById('gal').addEventListener('keydown',e=>{const c=e.target.closest('[data-gi]');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();lbShow(+c.dataset.gi)}});
 // upload
@@ -707,6 +710,13 @@ const shrink=f=>new Promise(res=>{const u=URL.createObjectURL(f);const im=new Im
 upFile.onchange=async()=>{const f=upFile.files[0];if(!f)return;upBlob=await shrink(f);const u=URL.createObjectURL(upBlob);document.getElementById('dropTx').innerHTML=`<img src="${u}" alt="Prévia"><br><small>Toque para trocar a imagem</small>`};
 document.getElementById('fUp').onsubmit=async e=>{e.preventDefault();const err=document.getElementById('upErr'),btn=document.getElementById('upBtn');err.hidden=true;
  if(!upBlob){err.hidden=false;err.textContent='Escolha uma imagem.';return}
+ if(mode==='cloud'){const v=Object.fromEntries(new FormData(e.target));btn.disabled=true;btn.textContent='Enviando…';
+  try{const caminho=`${Date.now().toString(36)}-${Math.random().toString(36).slice(2,8)}.jpg`;
+   await sbReq('POST',`/storage/v1/object/galeria/${caminho}`,{raw:true,type:'image/jpeg',body:upBlob});
+   await sbReq('POST','/rest/v1/galeria',{prefer:'return=minimal',body:{caminho,titulo:v.titulo.trim(),legenda:v.legenda.trim()}});
+   e.target.reset();upBlob=null;document.getElementById('dropTx').innerHTML='Imagem publicada! Toque para escolher outra.';cloudLoadGaleria()}
+  catch(x){err.hidden=false;err.textContent='Não foi possível publicar. Verifique a internet e tente de novo.'}
+  btn.disabled=false;btn.textContent='Publicar na galeria';return}
  if(!galAssets||!galDbRef){err.hidden=false;err.textContent='Envio indisponível agora. Tente de novo mais tarde.';return}
  const v=Object.fromEntries(new FormData(e.target));btn.disabled=true;btn.textContent='Enviando…';
  try{const a=await galAssets.upload(upBlob);await galDbRef.collection('galeria').doc(newId()).set({asset:a.id,titulo:v.titulo.trim(),legenda:v.legenda.trim(),criado:Date.now()});
@@ -750,7 +760,7 @@ fPed.onsubmit=async e=>{e.preventDefault();const out=document.getElementById('oP
  const itens=[...linhas,...(v.itens.trim()?[v.itens.trim()]:[])].join('\n');
  const ped={cliente:v.nome.trim(),tel:v.tel.trim(),data:v.data,hora:v.hora,modo:v.modo,end:v.end.trim(),itens,valor:num(tot),pago:0,forma:v.forma,status:'Agendado',obs:v.obs.trim(),origem:'app',criado:Date.now(),rid:newId(),linhas:lin,extra};
  const btn=fPed.querySelector('button.btn');btn.disabled=true;btn.textContent='Registrando…';
- const ok=await registrarPedidoCliente(ped);
+ const ok=await registrarPedidoCliente(ped);window.__pedOk=ok;
  btn.disabled=false;btn.textContent='Enviar pedido';
  out.innerHTML='';
  showRecibo({...ped,id:ped.rid},'cliente',`Olá, T&M Salgados! Quero fazer um pedido:\n\n${ids.map(k=>{const p=prods.find(x=>x.id==k);return`• ${cart[k]}× ${p.g} – ${p.n} (${p.x}) = ${brl(p.p*cart[k])}`}).join('\n')}${v.itens.trim()?'\n• '+v.itens.trim():''}\n\nTotal estimado: ${brl(tot)}\nCliente: ${ped.cliente}\nTelefone: ${ped.tel}\n${ped.modo} em ${dt(ped.data)} às ${ped.hora}${ped.end?'\nEndereço/obs.: '+ped.end:''}\nPagamento: ${ped.forma}${ped.obs?'\nObs.: '+ped.obs:''}`);
@@ -769,7 +779,7 @@ const closeD=()=>{drawer.classList.remove('on');drawer.setAttribute('aria-hidden
 drawer.onclick=e=>{if(e.target.closest('[data-close]')||e.target.closest('a[href^="#"]'))closeD()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeD()});
 
-const show=k=>{if(!secs.some(s=>s[0]===k)||(k==='agenda'&&!staff))k='apresentacao';cur=k;
+const show=k=>{if(!secs.some(s=>s[0]===k)||(k==='agenda'&&!staff&&mode!=='cloud'))k='apresentacao';cur=k;
  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===k));
  document.querySelectorAll('[data-k]').forEach(a=>a.classList.toggle('on',a.dataset.k===k));
  window.scrollTo(0,0);drawCart()};
@@ -943,7 +953,7 @@ async function showRecibo(o,ctx,pedidoMsg){
  const aviso=ctx==='cliente'?`🧾 Comprovante do meu pedido nº ${nPed(o)} na T&M Salgados.`:`✅ *Pedido registrado!*\nOlá${nome?', '+nome:''}! Seu pedido nº ${nPed(o)} foi registrado na T&M Salgados. Segue o seu comprovante.`;
  rcm._txt=reciboTxt(o);
  const body=document.getElementById('rcBody');
- body.innerHTML=(ctx==='cliente'?'<p class="rok">✓ Pedido pronto! Toque em “Enviar pedido para a T&amp;M” para concluir pelo WhatsApp.</p>':'')+'<div class="rcimg"><p class="note" style="text-align:center;padding:40px 0">Gerando comprovante…</p></div>';
+ body.innerHTML=(ctx==='cliente'?(window.__pedOk?'<p class="rok">✓ Pedido registrado na T&amp;M! Envie também pelo WhatsApp para confirmar.</p>':'<p class="rok">✓ Pedido pronto! Toque em “Enviar pedido para a T&amp;M” para concluir pelo WhatsApp.</p>'):'')+'<div class="rcimg"><p class="note" style="text-align:center;padding:40px 0">Gerando comprovante…</p></div>';
  const b=[];
  if(ctx==='cliente')b.push(`<a class="btn" href="https://wa.me/${WHATS}?text=${encodeURIComponent(pedidoMsg+'\n\nPedido nº '+nPed(o))}">Enviar pedido para a T&amp;M</a>`);
  const quem=ctx==='cliente'?'meu WhatsApp':'WhatsApp do cliente';
@@ -981,11 +991,13 @@ const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const clean=o=>{const{id,_uid,_rid,src,...b}=o;return b};
 async function tirarReq(uid,rid){const ref=agDb.doc('solicitacoes/'+uid);const sn=await ref.get();if(!sn.exists)return;const arr=(sn.data().pedidos||[]).filter(x=>x.rid!==rid);await ref.set({pedidos:arr})}
 async function put(col,obj){
+ if(mode==='cloud')return cloudPut(col,obj);
  if(mode==='db'&&obj.src==='app'){const nid=newId();await agDb.collection('agenda/main/pedidos').doc(nid).set(clean(obj));await tirarReq(obj._uid,obj._rid);return}
  if(mode==='db'){await agDb.collection('agenda/main/'+col).doc(obj.id).set(clean(obj))}
  else{const arr=col==='pedidos'?peds:lems;const i=arr.findIndex(x=>x.id===obj.id);if(i>=0)arr[i]=obj;else arr.push(obj);saveLocal();renderAg()}
 }
 async function del(col,id){
+ if(mode==='cloud')return cloudDel(col,id);
  const ap=col==='pedidos'&&peds.find(x=>x.id===id&&x.src==='app');
  if(mode==='db'&&ap)return tirarReq(ap._uid,ap._rid);
  if(mode==='db')await agDb.collection('agenda/main/'+col).doc(id).delete();
@@ -1140,6 +1152,7 @@ document.getElementById('agList').addEventListener('click',async e=>{
 async function registrarPedidoCliente(ped){
  try{
   if(staff){await put('pedidos',{...ped,id:ped.rid||newId()});return true}
+  if(mode==='cloud'){const{rid,...d}=ped;await sbReq('POST','/rest/v1/pedidos',{anon:true,prefer:'return=minimal',body:{id:rid||newId(),dados:{...d,origem:'app',pago:0}}});return true}
   const C=window.claude;if(!C||typeof C.use!=='function')return false;
   const user=await C.use('user'), db=await C.use('db');if(!user||!db)return false;
   const uid=await user.id();if(!uid)return false;
@@ -1171,8 +1184,8 @@ function lockForm(id,compact){
 }
 function drawLocks(){
  const un=isUnlocked();
- document.getElementById('agLock').innerHTML=un?'':lockForm('ag');
- document.getElementById('upLock').innerHTML=un?'':lockForm('up',true);
+ document.getElementById('agLock').innerHTML=un?'':(mode==='cloud'?cloudLoginForm():lockForm('ag'));
+ document.getElementById('upLock').innerHTML=un?'':(mode==='cloud'?'':lockForm('up',true));
 }
 document.addEventListener('submit',async e=>{
  const f=e.target.closest('[data-pw]');if(!f)return;e.preventDefault();
@@ -1182,7 +1195,7 @@ document.addEventListener('submit',async e=>{
   try{await savePw(await sha(a));setUnlocked(true)}catch(_){bad('Não foi possível salvar a senha.')}return}
  if(await sha(a)===pwHash)setUnlocked(true);else{bad('Senha incorreta.');f.a.value='';f.a.focus()}
 });
-document.getElementById('lockNow').onclick=()=>setUnlocked(false);
+document.getElementById('lockNow').onclick=()=>{if(mode==='cloud')return cloudLogout();setUnlocked(false)};
 document.getElementById('bkExp').onclick=()=>{const msg=document.getElementById('bkMsg');
  try{const j=JSON.stringify({app:'tm-salgados',versao:1,exportado:Date.now(),p:peds,l:lems});const b64=btoa(unescape(encodeURIComponent(j)));
   const d=new Date();const nome=`Backup Agenda TM ${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.json`;
@@ -1194,6 +1207,9 @@ document.getElementById('bkImp').onchange=async e=>{const msg=document.getElemen
   peds=[...mp.values()];lems=[...ml.values()];saveLocal();renderAg();msg.textContent=`Backup importado: ${j.p.length} pedido(s) e ${(j.l||[]).length} lembrete(s).`}
  catch(_){msg.textContent='Arquivo inválido. Escolha um backup exportado pelo app.'}e.target.value=''};
 document.getElementById('chgPw').onclick=()=>{
+ if(mode==='cloud'){box.innerHTML=`<h3>Alterar senha${xBtn}</h3><form id="fcp"><label>Nova senha<input type="password" name="a" required minlength="6" autocomplete="new-password"></label><label>Repita a nova senha<input type="password" name="b" required minlength="6" autocomplete="new-password"></label><p class="err" id="ferr" hidden></p><button class="btn">Salvar nova senha</button></form>`;sheet.classList.add('on');
+  document.getElementById('fcp').onsubmit=async e=>{e.preventDefault();const f=e.target;if(f.a.value!==f.b.value)return showErr('As senhas não conferem.');
+   try{await sbReq('PUT','/auth/v1/user',{body:{password:f.a.value}});closeS()}catch(_){showErr('Não foi possível alterar. Tente sair e entrar de novo.')}};return}
  box.innerHTML=`<h3>Alterar senha${xBtn}</h3><form id="fcp"><label>Senha atual<input type="password" name="o" required autocomplete="current-password"></label><label>Nova senha<input type="password" name="a" required minlength="4" autocomplete="new-password"></label><label>Repita a nova senha<input type="password" name="b" required minlength="4" autocomplete="new-password"></label><p class="err" id="ferr" hidden></p><button class="btn">Salvar nova senha</button></form>`;
  sheet.classList.add('on');
  document.getElementById('fcp').onsubmit=async e=>{e.preventDefault();const f=e.target;
@@ -1216,8 +1232,7 @@ function enableStaff(){
 (async()=>{
  const C=window.claude;
  if(!C||typeof C.use!=='function'){
-  if(!(window.TMApp&&typeof TMApp.ler==='function'))return; // site público: sem área da equipe
-  mode='local';loadLocal();enableStaff();setSync('Salvo neste aparelho. Faça backup de vez em quando.');return; // app Android
+  setTimeout(initCloud,0);return; // site e app Android: equipe entra com e-mail e senha (nuvem)
  }
  let user=null;try{user=await C.use('user')}catch(_){}
  let ok=false;try{ok=user?((await user.isOwner())||(await user.canEdit())):false}catch(_){}
@@ -1234,6 +1249,102 @@ function enableStaff(){
  agDb.collection('agenda/main/lembretes').onSnapshot(s=>{lems=s.docs.map(d=>({id:d.id,...d.data()}));if(!s.metadata.fromCache)got.l=true;fin();renderAg()},onErr);
 })();
 
+// ===== Nuvem (Supabase): login da equipe, agenda sincronizada, galeria e pedidos dos clientes =====
+const SB={url:'https://stzspnwtwjrbbamaqjzt.supabase.co',key:'sb_publishable_tmImx-XxNRYY9kxcsrySOQ_BRUrdyUr'};
+const SKEY='tm-sb-sessao';
+let sbSess=null;try{sbSess=JSON.parse(ST.get(SKEY)||'null')}catch(_){sbSess=null}
+const sbSave=s=>{sbSess=s;ST.set(SKEY,s?JSON.stringify(s):'')};
+async function sbAuth(grant,body){
+ const r=await fetch(`${SB.url}/auth/v1/token?grant_type=${grant}`,{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify(body)});
+ const j=await r.json().catch(()=>({}));
+ if(!r.ok)throw Object.assign(new Error(j.error_description||j.msg||'erro'),{status:r.status,body:j});
+ return{access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Math.floor(Date.now()/1000)+(j.expires_in||3600),email:(j.user&&j.user.email)||''};
+}
+async function sbToken(){
+ if(!sbSess||!sbSess.refresh_token)return null;
+ if(sbSess.expires_at-90>Date.now()/1000)return sbSess.access_token;
+ try{const n=await sbAuth('refresh_token',{refresh_token:sbSess.refresh_token});sbSave({...n,email:n.email||sbSess.email});return n.access_token}
+ catch(e){if(e.status&&e.status<500)sbSave(null);return null}
+}
+async function sbReq(method,path,{body,prefer,anon,raw,type}={}){
+ const h={apikey:SB.key};
+ if(!raw)h['Content-Type']='application/json';else if(type)h['Content-Type']=type;
+ if(prefer)h.Prefer=prefer;
+ if(!anon){const t=await sbToken();if(t)h.Authorization='Bearer '+t}
+ const r=await fetch(SB.url+path,{method,headers:h,body:body==null?undefined:(raw?body:JSON.stringify(body))});
+ if(!r.ok){const t=await r.text().catch(()=>'');throw Object.assign(new Error(t||r.statusText),{status:r.status})}
+ const tx=await r.text();return tx?JSON.parse(tx):null;
+}
+const sbPub=caminho=>`${SB.url}/storage/v1/object/public/galeria/${caminho.split('/').map(encodeURIComponent).join('/')}`;
+async function cloudLoadGaleria(){
+ try{const rows=await sbReq('GET','/rest/v1/galeria?select=id,caminho,titulo,legenda,criado&order=criado.desc',{anon:!staff});
+  galDb=(rows||[]).map(g=>({id:g.id,caminho:g.caminho,src:sbPub(g.caminho),titulo:g.titulo,legenda:g.legenda||'',criado:Date.parse(g.criado)||0}));drawNews()}catch(_){}
+}
+async function cloudLoadAgenda(){
+ try{
+  const [p,l]=await Promise.all([sbReq('GET','/rest/v1/pedidos?select=id,dados'),sbReq('GET','/rest/v1/lembretes?select=id,dados')]);
+  peds=(p||[]).map(r=>({...(r.dados||{}),id:r.id}));lems=(l||[]).map(r=>({...(r.dados||{}),id:r.id}));
+  setSync('Sincronizado · '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}));renderAg();
+ }catch(e){setSync(e.status===401||e.status===403?'Sessão expirada. Entre novamente.':'Sem conexão com a nuvem. Tentando de novo…');if(e.status===401)cloudLogout()}
+}
+async function cloudPut(col,obj){
+ const{id,_uid,_rid,src,...dados}=obj;
+ await sbReq('POST',`/rest/v1/${col}?on_conflict=id`,{prefer:'resolution=merge-duplicates,return=minimal',body:[{id,dados,atualizado:new Date().toISOString()}]});
+ const arr=col==='pedidos'?peds:lems;const i=arr.findIndex(x=>x.id===id);if(i>=0)arr[i]={...dados,id};else arr.push({...dados,id});renderAg();
+}
+async function cloudDel(col,id){
+ await sbReq('DELETE',`/rest/v1/${col}?id=eq.${encodeURIComponent(id)}`,{prefer:'return=minimal'});
+ if(col==='pedidos')peds=peds.filter(x=>x.id!==id);else lems=lems.filter(x=>x.id!==id);renderAg();
+}
+let cloudTimer=null;
+async function cloudStaffOn(){
+ staff=true;document.body.classList.add('unlocked');
+ document.querySelectorAll('.staffonly').forEach(el=>el.hidden=false);
+ const hb=document.querySelector('.top a.staffonly');if(hb)hb.hidden=false;
+ document.getElementById('lockNow').textContent='Sair';
+ const bk=document.getElementById('bkBox');if(bk)bk.hidden=false;
+ drawLocks();await cloudLoadAgenda();cloudLoadGaleria();
+ clearInterval(cloudTimer);cloudTimer=setInterval(()=>{if(document.visibilityState==='visible')cloudLoadAgenda()},20000);
+ // pedidos guardados só neste aparelho (versão anterior do app): oferecer envio para a nuvem
+ try{const j=JSON.parse(ST.get(LKEY)||'{}');const n=(j.p||[]).length+(j.l||[]).length;
+  if(n&&!ST.get('tm-migrado')){const m=document.getElementById('bkMsg');m.innerHTML=`Há ${n} registro(s) salvos só neste aparelho. <button class="mini" id="bkMig">Enviar para a nuvem</button>`;
+   document.getElementById('bkMig').onclick=async()=>{m.textContent='Enviando…';try{for(const x of j.p||[])await cloudPut('pedidos',x);for(const x of j.l||[])await cloudPut('lembretes',x);ST.set('tm-migrado','1');m.textContent='Registros enviados para a nuvem ✓'}catch(_){m.textContent='Não foi possível enviar agora. Tente de novo.'}}}}catch(_){}
+ if(location.hash==='#agenda')show('agenda');
+}
+function cloudLogout(){
+ sbSave(null);staff=false;clearInterval(cloudTimer);peds=[];lems=[];
+ document.body.classList.remove('unlocked');
+ const u=document.getElementById('upBox');if(u)u.hidden=true;const hb=document.querySelector('.top a.staffonly');if(hb)hb.hidden=true;
+ drawLocks();drawNews();
+}
+function cloudLoginForm(){
+ return`<div class="card lockc">${lockIco}<h3 style="margin:0 0 6px">Área da equipe</h3><p>Entre com o e-mail e a senha de administração da T&amp;M.</p>
+ <form data-login><label>E-mail<input type="email" name="e" required autocomplete="username" inputmode="email"></label><label>Senha<input type="password" name="s" required autocomplete="current-password"></label><p class="err" hidden></p><button class="btn" style="width:100%">Entrar</button></form></div>`;
+}
+document.addEventListener('submit',async e=>{
+ const f=e.target.closest('[data-login]');if(!f)return;e.preventDefault();e.stopImmediatePropagation();
+ const err=f.querySelector('.err'),btn=f.querySelector('button');err.hidden=true;btn.disabled=true;btn.textContent='Entrando…';
+ try{const s=await sbAuth('password',{email:f.e.value.trim(),password:f.s.value});sbSave(s);
+  const ok=await sbReq('POST','/rest/v1/rpc/is_admin',{body:{}});
+  if(ok===true){await cloudStaffOn()}else{sbSave(null);err.hidden=false;err.textContent='Este e-mail não tem acesso à área da equipe.'}}
+ catch(x){err.hidden=false;err.textContent=x.status===400?'E-mail ou senha incorretos.':'Sem conexão. Verifique a internet e tente de novo.'}
+ btn.disabled=false;btn.textContent='Entrar';
+},true);
+async function initCloud(){
+ mode='cloud';
+ // item "Agenda | Pedidos" no menu fica disponível para a equipe entrar
+ document.querySelectorAll('#drawerLinks .staffonly').forEach(el=>el.hidden=false);
+ pwLoaded=true;drawLocks();cloudLoadGaleria();
+ if(sbSess&&await sbToken()){try{if(await sbReq('POST','/rest/v1/rpc/is_admin',{body:{}})===true)return cloudStaffOn()}catch(_){}}
+ if(location.hash==='#agenda')show('agenda');
+}
+
+const CAT_URL='https://tmsalgados.pages.dev/#produtos';
+const CAT_TXT='🥟 Cardápio da T&M Salgados: salgados, mini pizzas, escondidinhos, lasanhas e buffet. Faça seu pedido pelo catálogo digital:';
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-share-cat]');if(!b)return;
+ if(window.TMApp&&typeof TMApp.compartilharTexto==='function'){TMApp.compartilharTexto(CAT_TXT+'\n'+CAT_URL);return}
+ if(navigator.share){try{await navigator.share({title:'T&M Salgados',text:CAT_TXT,url:CAT_URL});return}catch(x){if(x&&x.name==='AbortError')return}}
+ const a=document.createElement('a');a.href='https://wa.me/?text='+encodeURIComponent(CAT_TXT+'\n'+CAT_URL);a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();});
 drawCats();drawProds();drawNews();route();
 if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 }

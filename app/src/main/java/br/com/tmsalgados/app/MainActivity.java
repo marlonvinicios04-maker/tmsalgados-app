@@ -131,6 +131,16 @@ public class MainActivity extends Activity {
             dados.edit().putString(chave, valor).apply();
         }
 
+        // Compartilhar texto (ex.: link do catálogo digital) pelo WhatsApp ou outro app
+        @JavascriptInterface
+        public void compartilharTexto(String texto) {
+            Intent envio = new Intent(Intent.ACTION_SEND);
+            envio.setType("text/plain");
+            envio.putExtra(Intent.EXTRA_TEXT, texto);
+            final Intent escolha = Intent.createChooser(envio, "Compartilhar catálogo");
+            runOnUiThread(() -> startActivity(escolha));
+        }
+
         @JavascriptInterface
         public void compartilhar(String base64, String nome, String mime) {
             try {
