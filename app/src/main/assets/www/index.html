@@ -329,11 +329,13 @@ h2{color:light-dark(var(--choco),var(--gold2))}
 </section>
 
 <style>
-.seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;background:var(--line);padding:4px;border-radius:16px;margin:12px 0 16px}
-.seg button{min-height:44px;border:0;border-radius:12px;background:transparent;font-weight:800;font-size:14px}
-.seg button.on{background:var(--card);color:var(--choco);box-shadow:0 1px 4px #0002}
-:root[data-theme=dark] .seg button.on{color:var(--gold)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .seg button.on{color:var(--gold)}}
+.seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:16px 0 18px}
+.seg button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:78px;padding:10px 4px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:light-dark(var(--choco),#f0dcc6);font-weight:800;font-size:13px;line-height:1.1;box-shadow:var(--sh);transition:transform .15s,background .15s}
+.seg button .si{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:light-dark(#f4ebe1,#2a1c12);color:light-dark(var(--choco),var(--gold2))}
+.seg button .si svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.seg button:active{transform:scale(.97)}
+.seg button.on{background:linear-gradient(160deg,var(--choco),var(--choco2));color:#fff;border-color:var(--choco2);box-shadow:0 6px 16px #3a1a0b40}
+.seg button.on .si{background:linear-gradient(180deg,var(--gold2),var(--gold));color:var(--choco2)}
 .pane{display:none}.pane.on{display:block}
 form{display:grid;gap:12px}
 label{display:grid;gap:4px;font-weight:700;font-size:14px}
@@ -346,14 +348,15 @@ input,select,textarea{min-height:46px;border-radius:12px;border:1px solid var(--
 details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 16px;margin-bottom:8px}
 summary{min-height:48px;display:flex;align-items:center;font-weight:800;cursor:pointer}
 .out{white-space:pre-wrap;background:var(--line);border-radius:12px;padding:12px;font-size:14px;margin:10px 0}
-@media(max-width:480px){.two{grid-template-columns:1fr}.seg button{font-size:11.5px;padding:0 2px}}
+@media(max-width:480px){.two{grid-template-columns:1fr}.seg{gap:6px}.seg button{font-size:10.5px;letter-spacing:-.01em;min-height:72px;padding:8px 1px;border-radius:14px}.seg button .si{width:34px;height:34px}.seg button .si svg{width:19px;height:19px}}
+@media(max-width:380px){.seg{gap:4px}.seg button{font-size:9.6px;letter-spacing:-.02em;padding:8px 0}}
 </style>
 <section class="view" id="cliente">
   <div class="wrap">
     <h2>Área do cliente</h2>
     <p>Faça seu pedido, peça um orçamento ou tire suas dúvidas. A gente responde pelo WhatsApp.</p>
     <div class="seg" role="tablist">
-      <button data-p="pedido" class="on">Pedido</button><button data-p="orcamento">Orçamento</button><button data-p="acomp">Acompanhar</button><button data-p="duvidas">Dúvidas</button><button data-p="contato">Contato</button>
+      <button data-p="pedido" class="on" role="tab"><span class="si"><svg viewBox="0 0 24 24"><path d="M6 2l-2 4v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6l-2-4z"/><path d="M4 6h16M16 10a4 4 0 0 1-8 0"/></svg></span>Pedido</button><button data-p="orcamento" role="tab"><span class="si"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></span>Orçamento</button><button data-p="acomp" role="tab"><span class="si"><svg viewBox="0 0 24 24"><path d="M1 3h15v13H1zM16 8h4l3 3v5h-7"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></span>Acompanhar</button><button data-p="duvidas" role="tab"><span class="si"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg></span>Dúvidas</button><button data-p="contato" role="tab"><span class="si"><svg viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></span>Contato</button>
     </div>
 
     <div class="pane on" id="p-pedido">
